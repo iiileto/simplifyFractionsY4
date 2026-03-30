@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Fraction Alchemist</title>
+    <style>
+        :root {
+            --purple: #6a1b9a;
+            --gold: #ffd700;
+            --emerald: #2ecc71;
+            --bg: #1a1a2e;
+            --danger: #ff4757;
+            --card-bg: #16213e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        #game-container, #summary-container {
+            width: 90%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 24px;
+            border: 4px solid var(--purple);
+            box-shadow: 0 0 40px rgba(106, 27, 154, 0.4);
+            text-align: center;
+            position: relative;
+        }
+
+        #summary-container {
+            display: none;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #timer-container {
+            width: 100%;
+            height: 12px;
+            background: #0f3460;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid #1a1a2e;
+        }
+
+        #timer-bar {
+            width: 100%;
+            height: 100%;
+            background: var(--emerald);
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+
+        #cauldron {
+            background: radial-gradient(circle at 50% 30%, #7b1fa2, #000);
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+            border-radius: 50% 50% 45% 45%;
+            border: 6px solid #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 12px 0 #111, inset 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        .fraction-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .fraction-display .bar {
+            border-top: 4px solid white;
+            width: 40px;
+            margin: 4px 0;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .potion-btn {
+            background: #1b264f;
+            border: 2px solid var(--purple);
+            border-radius: 16px;
+            padding: 12px;
+            color: white;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .potion-btn:hover {
+            background: var(--purple);
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-fraction .bar {
+            border-top: 2px solid white;
+            width: 25px;
+            margin: 2px 0;
+        }
+
+        #feedback {
+            height: 40px;
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .streak-badge {
+            background: var(--gold);
+            color: black;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            position: absolute;
+            top: -15px;
+            right: -10px;
+            display: none;
+            z-index: 10;
+        }
+
+        /* Summary Styles */
+        .wrong-list {
+            text-align: left;
+            background: #0f3460;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+        .wrong-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 8px;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        .small-frac { font-size: 1rem; text-align: center; }
+        .small-frac .bar { border-top: 1px solid white; margin: 1px 0; }
+        
+        button.retry-btn {
+            background: var(--emerald);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .correct { color: var(--emerald); }
+        .wrong { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="stats">
+            <div>Score: <span id="score">0</span></div>
+            <div>Lvl: <span id="level">1</span></div>
+            <div>Streak: <span id="streak">0</span></div>
+        </div>
+
+        <div id="timer-container">
+            <div id="timer-bar"></div>
+        </div>
+
+        <div id="cauldron">
+            <div class="streak-badge" id="streak-badge">COMBO x2!</div>
+            <div class="fraction-display">
+                <div id="q-num">?</div>
+                <div class="bar"></div>
+                <div id="q-den">?</div>
+            </div>
+        </div>
+
+        <p style="margin: 10px 0; font-size: 0.9rem; opacity: 0.8;">Find the <strong>simplest</strong> essence:</p>
+
+        <div class="options-grid" id="options"></div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <div id="summary-container">
+        <h2 style="color: var(--gold); margin-top: 0;">🧪 Lab Report</h2>
+        <p>The experiment ended! Your knowledge grows.</p>
+        <div style="font-size: 1.5rem; margin: 10px 0;">Final Score: <span id="final-score" style="color: var(--emerald)">0</span></div>
+        
+        <div id="mistakes-section">
+            <p style="font-weight: bold; margin-bottom: 5px;">Potions to Review:</p>
+            <div class="wrong-list" id="wrong-list">
+                <!-- Log of wrong answers -->
+            </div>
+        </div>
+
+        <button class="retry-btn" onclick="resetGame()">Start New Experiment</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let streak = 0;
+        let level = 1;
+        let currentCorrect = {};
+        let timeLeft = 100;
+        let timerId = null;
+        let mistakes = []; 
+        let currentQ = {};
+        let canAnswer = true;
+
+        const scoreEl = document.getElementById('score');
+        const streakEl = document.getElementById('streak');
+        const levelEl = document.getElementById('level');
+        const feedbackEl = document.getElementById('feedback');
+        const optionsEl = document.getElementById('options');
+        const badgeEl = document.getElementById('streak-badge');
+        const timerBar = document.getElementById('timer-bar');
+        const gameContainer = document.getElementById('game-container');
+        const summaryContainer = document.getElementById('summary-container');
+        const wrongListEl = document.getElementById('wrong-list');
+
+        function getGCD(a, b) {
+            return b === 0 ? a : getGCD(b, a % b);
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            timeLeft = 100;
+            let duration = Math.max(3000, 15000 - (level * 1200)); 
+            
+            let startTime = Date.now();
+            timerId = setInterval(() => {
+                let elapsed = Date.now() - startTime;
+                timeLeft = 100 - (elapsed / duration * 100);
+                
+                timerBar.style.width = Math.max(0, timeLeft) + "%";
+                
+                if (timeLeft <= 30) {
+                    timerBar.style.backgroundColor = "var(--danger)";
+                } else {
+                    timerBar.style.backgroundColor = "var(--emerald)";
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    handleTimeOut();
+                }
+            }, 50);
+        }
+
+        function handleTimeOut() {
+            if (!canAnswer) return;
+            canAnswer = false;
+            
+            // Log as a mistake
+            mistakes.push({ 
+                orig: {...currentQ}, 
+                correct: {...currentCorrect}, 
+                type: "Time Out" 
+            });
+            
+            streak = 0;
+            badgeEl.style.display = 'none';
+            feedbackEl.innerHTML = '<span class="wrong">⏰ TIME\'S UP! Potion evaporated.</span>';
+            
+            // Move to end game summary
+            setTimeout(() => {
+                endGame();
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timerId);
+            gameContainer.style.display = 'none';
+            summaryContainer.style.display = 'block';
+            document.getElementById('final-score').innerText = score;
+
+            if (mistakes.length === 0) {
+                wrongListEl.innerHTML = "<p style='text-align:center;'>No mistakes! You are a Grand Alchemist! 🧙‍♂️</p>";
+            } else {
+                wrongListEl.innerHTML = mistakes.map(m => `
+                    <div class="wrong-item">
+                        <div class="small-frac"><div>${m.orig.n}</div><div class="bar"></div><div>${m.orig.d}</div></div>
+                        <span>➡️</span>
+                        <div class="small-frac" style="color: var(--emerald)"><div>${m.correct.n}</div><div class="bar"></div><div>${m.correct.d}</div></div>
+                        ${m.type ? `<span style="font-size:0.7rem; color:var(--danger)">(${m.type})</span>` : ''}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function generateQuestion() {
+            canAnswer = true;
+            feedbackEl.innerHTML = "";
+            
+            let maxDen = 10 + (level * 5); 
+            let den = Math.floor(Math.random() * (maxDen - 4)) + 4;
+            let num = Math.floor(Math.random() * (den - 1)) + 1;
+
+            const common = getGCD(num, den);
+            if (common === 1 && level < 3) return generateQuestion();
+
+            currentCorrect = { n: num / common, d: den / common };
+            currentQ = { n: num, d: den };
+
+            document.getElementById('q-num').innerText = num;
+            document.getElementById('q-den').innerText = den;
+
+            generateOptions(currentCorrect.n, currentCorrect.d);
+            startTimer();
+        }
+
+        function generateOptions(sn, sd) {
+            optionsEl.innerHTML = '';
+            let choices = [{ n: sn, d: sd }];
+
+            while (choices.length < 4) {
+                let dNum = Math.floor(Math.random() * (sd * 2)) + 1;
+                let dDen = Math.floor(Math.random() * (sd * 2)) + 2;
+                if (dNum < dDen && !choices.some(c => c.n/c.d === dNum/dDen)) {
+                    choices.push({ n: dNum, d: dDen });
+                }
+            }
+
+            choices.sort(() => Math.random() - 0.5);
+
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'potion-btn';
+                btn.innerHTML = `
+                    <div class="btn-fraction">
+                        <div>${choice.n}</div>
+                        <div class="bar"></div>
+                        <div>${choice.d}</div>
+                    </div>
+                `;
+                btn.onclick = () => { if(canAnswer) checkAnswer(choice.n, choice.d); };
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(n, d) {
+            clearInterval(timerId);
+            canAnswer = false;
+            
+            if (n === currentCorrect.n && d === currentCorrect.d) {
+                let bonus = Math.floor(streak / 2) * 5;
+                score += 10 + bonus;
+                streak++;
+                feedbackEl.innerHTML = `<span class="correct">✨ Pure Essence! +${10+bonus} ✨</span>`;
+                if (streak >= 3) {
+                    badgeEl.style.display = 'block';
+                    badgeEl.innerText = `COMBO x${streak}!`;
+                }
+                level = Math.floor(score / 80) + 1;
+                updateUI();
+                setTimeout(generateQuestion, 1000);
+            } else {
+                mistakes.push({ orig: {...currentQ}, correct: {...currentCorrect} });
+                streak = 0;
+                feedbackEl.innerHTML = '<span class="wrong">Impure! Potion unstable.</span>';
+                badgeEl.style.display = 'none';
+                updateUI();
+                // Instead of continuing, end the game on mistake to show report, 
+                // OR wait 1s and continue. Since the prompt asks to show the report 
+                // when time runs out/mistakes happen, we'll trigger endGame soon.
+                setTimeout(endGame, 1200);
+            }
+        }
+
+        function updateUI() {
+            scoreEl.innerText = score;
+            streakEl.innerText = streak;
+            levelEl.innerText = level;
+        }
+
+        function resetGame() {
+            score = 0;
+            level = 1;
+            streak = 0;
+            mistakes = [];
+            canAnswer = true;
+            updateUI();
+            badgeEl.style.display = 'none';
+            summaryContainer.style.display = 'none';
+            gameContainer.style.display = 'block';
+            generateQuestion();
+        }
+
+        generateQuestion();
+    </script>
+</body>
+</html>
